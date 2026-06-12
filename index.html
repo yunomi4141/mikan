@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>みかん家系図クイズ</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#FAFAF8}
+body{font-family:-apple-system,BlinkMacSystemFont,'Helvetica Neue',sans-serif;display:flex;justify-content:center}
+#app{width:100%;max-width:420px;padding:0 0 3rem;background:#FAFAF8;min-height:100vh}
+.screen{display:none;flex-direction:column;align-items:center}
+.screen.active{display:flex}
+.title-wrap{padding:3rem 1.5rem 1.5rem;text-align:center;width:100%}
+.title-main{font-size:22px;font-weight:600;color:#1a1a1a;letter-spacing:.04em}
+.title-sub{font-size:13px;color:#888;margin-top:6px;line-height:1.6}
+.title-formula{display:flex;align-items:center;justify-content:center;gap:12px;margin:2rem 0}
+.title-op{font-size:22px;color:#aaa;font-weight:300}
+.start-btns{width:100%;padding:0 1.5rem;display:flex;flex-direction:column;gap:10px}
+.sbtn{border:none;border-radius:999px;padding:15px;font-size:15px;font-weight:600;cursor:pointer;transition:transform .1s,opacity .1s;width:100%}
+.sbtn:active{transform:scale(0.97);opacity:.9}
+.sbtn.primary{background:#D85A30;color:#fff}
+.sbtn.secondary{background:#EEECE8;color:#333}
+.example-hint{font-size:11px;color:#aaa;text-align:center;margin-top:.75rem;padding-bottom:1rem}
+.qheader{display:flex;align-items:center;justify-content:space-between;width:100%;padding:1.25rem 1.5rem .5rem}
+.score-pill{background:#FAECE7;color:#993C1D;font-size:12px;font-weight:600;padding:5px 14px;border-radius:999px}
+.q-num{font-size:12px;color:#999}
+.tbar-wrap{width:calc(100% - 3rem);height:3px;background:#EEECE8;border-radius:2px;margin:0 1.5rem}
+.tbar{height:3px;border-radius:2px;transition:width 1s linear,background .3s}
+.formula-area{width:100%;padding:1.75rem 1rem 1rem;display:flex;align-items:flex-end;justify-content:center;gap:0}
+.f-item{display:flex;flex-direction:column;align-items:center;gap:10px;flex:1;min-width:0}
+.f-op-col{display:flex;align-items:flex-end;padding-bottom:30px;font-size:22px;color:#bbb;font-weight:300;flex-shrink:0;width:28px;justify-content:center}
+.fruit-label{font-size:13px;font-weight:600;color:#333;text-align:center;line-height:1.3;max-width:88px;word-break:keep-all}
+.fruit-label.blank-label{color:#999;font-size:12px;font-weight:400}
+.fruit-label.result-label{color:#993C1D}
+.q-ask{width:100%;padding:.5rem 1.5rem 1rem;text-align:center}
+.q-ask-text{font-size:15px;color:#1a1a1a;font-weight:600;display:flex;align-items:center;justify-content:center;gap:6px}
+.blank-mark{display:inline-block;width:26px;height:26px;background:#EEECE8;border:2px dashed #999;border-radius:50%;vertical-align:middle;flex-shrink:0}
+.choices{width:100%;padding:0 1.5rem;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cbtn{background:#fff;border:1.5px solid #E0DED8;border-radius:999px;padding:13px 8px;cursor:pointer;transition:transform .1s,background .15s,border-color .15s;color:#1a1a1a;text-align:center;font-size:14px;font-weight:600;min-height:52px;display:flex;align-items:center;justify-content:center;font-family:inherit}
+.cbtn:active{transform:scale(0.96)}
+.cbtn.hit{background:#E8F5E9;border-color:#4CAF50;color:#2E7D32}
+.cbtn.miss{background:#FFEBEE;border-color:#EF5350;color:#C62828}
+.cbtn.reveal{background:#E8F5E9;border-color:#4CAF50;color:#2E7D32}
+.cbtn:disabled{cursor:default}
+.fb{width:calc(100% - 3rem);margin:0 1.5rem;padding:11px 16px;border-radius:12px;font-size:13px;display:none;text-align:center;line-height:1.5;font-weight:500}
+.fb.show{display:block}
+.fb.ok{background:#E8F5E9;color:#2E7D32}
+.fb.ng{background:#FFEBEE;color:#C62828}
+.nbtn{width:calc(100% - 3rem);margin:0 1.5rem;background:#D85A30;color:#fff;border:none;border-radius:999px;padding:14px;font-size:15px;cursor:pointer;font-weight:600;display:none;transition:transform .1s;font-family:inherit}
+.nbtn.show{display:block}
+.nbtn:active{transform:scale(0.97)}
+.spacer{height:12px;width:100%}
+.result-wrap{width:100%;padding:2.5rem 1.5rem 1rem;display:flex;flex-direction:column;align-items:center;gap:1rem}
+.r-big{font-size:56px;font-weight:700;color:#D85A30;line-height:1}
+.r-rank{font-size:22px;font-weight:600;color:#1a1a1a}
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}
+.stat-box{background:#EEECE8;border-radius:14px;padding:14px;text-align:center}
+.stat-val{font-size:24px;font-weight:700;color:#1a1a1a}
+.stat-lbl{font-size:11px;color:#888;margin-top:3px}
+.log-wrap{width:100%;display:flex;flex-direction:column;gap:6px;max-height:320px;overflow-y:auto}
+.log-row{display:flex;align-items:center;gap:8px;padding:9px 12px;background:#fff;border:1px solid #EEECE8;border-radius:10px;font-size:12px}
+.dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.dot.ok{background:#4CAF50}.dot.ng{background:#EF5350}
+.log-txt{flex:1;color:#666;line-height:1.4}
+.log-pt{font-weight:700;color:#333;font-size:11px}
+.rbtn{width:100%;background:#D85A30;color:#fff;border:none;border-radius:999px;padding:15px;font-size:16px;font-weight:600;cursor:pointer;transition:transform .1s;font-family:inherit}
+.rbtn:active{transform:scale(0.97)}
+.pop{position:absolute;font-size:20px;font-weight:700;color:#D85A30;pointer-events:none;animation:floatUp .9s ease-out forwards;z-index:9}
+@keyframes floatUp{0%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-44px)}}
+</style>
+</head>
+<body>
+<div id="app">
+
+<div id="screen-title" class="screen active">
+  <div class="title-wrap">
+    <div class="title-main">みかん家系図クイズ</div>
+    <div class="title-sub">交配式の虫食いを当てよう</div>
+  </div>
+  <div class="title-formula">
+    <div style="display:flex;flex-direction:column;align-items:center;gap:8px">
+      <svg width="80" height="80" viewBox="0 0 80 80"><circle cx="40" cy="44" r="30" fill="#E8760A"/><ellipse cx="40" cy="44" rx="28" ry="26" fill="#F4943A"/><path d="M38 18 Q40 10 44 14 Q42 18 40 16 Q38 20 38 18Z" fill="#3B6D11"/><path d="M40 16 Q46 8 50 12" stroke="#3B6D11" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+      <span style="font-size:13px;font-weight:600;color:#555">清見</span>
+    </div>
+    <span class="title-op">×</span>
+    <div style="display:flex;flex-direction:column;align-items:center;gap:8px">
+      <svg width="80" height="80" viewBox="0 0 80 80"><circle cx="40" cy="44" r="30" fill="#EEECE8" stroke="#B4B2A9" stroke-width="2" stroke-dasharray="6 4"/><text x="40" y="51" text-anchor="middle" font-size="26" fill="#999" font-family="sans-serif">?</text></svg>
+      <span style="font-size:13px;color:#aaa">●●</span>
+    </div>
+    <span class="title-op">=</span>
+    <div style="display:flex;flex-direction:column;align-items:center;gap:8px">
+      <svg width="80" height="80" viewBox="0 0 80 80"><circle cx="40" cy="44" r="30" fill="#D4900A"/><ellipse cx="40" cy="44" rx="28" ry="26" fill="#F0B040"/><path d="M38 18 Q40 10 44 14 Q42 18 40 16 Q38 20 38 18Z" fill="#3B6D11"/><path d="M40 16 Q46 8 50 12" stroke="#3B6D11" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+      <span style="font-size:13px;font-weight:600;color:#555">はるか</span>
+    </div>
+  </div>
+  <div class="start-btns">
+    <button class="sbtn primary" onclick="startGame(10)">はじめる（10問）</button>
+    <button class="sbtn secondary" onclick="startGame(20)">チャレンジ（20問）</button>
+  </div>
+  <div class="example-hint">早く答えるほど高得点</div>
+</div>
+
+<div id="screen-quiz" class="screen">
+  <div class="qheader">
+    <div class="score-pill" id="score-pill">0 pt</div>
+    <div class="q-num" id="q-num">1 / 10</div>
+  </div>
+  <div class="tbar-wrap"><div class="tbar" id="tbar" style="width:100%;background:#D85A30"></div></div>
+  <div class="formula-area" id="formula-area"></div>
+  <div class="q-ask"><div class="q-ask-text" id="q-ask"></div></div>
+  <div class="choices" id="choices"></div>
+  <div class="spacer"></div>
+  <div class="fb" id="fb"></div>
+  <div class="spacer"></div>
+  <button class="nbtn" id="nbtn" onclick="nextQ()">つぎへ →</button>
+  <div style="position:relative;height:0;width:100%;margin:0 1.5rem" id="pop-area"></div>
+</div>
+
+<div id="screen-result" class="screen">
+  <div class="result-wrap">
+    <div class="r-big" id="r-score">0 pt</div>
+    <div class="r-rank" id="r-rank"></div>
+    <div class="stat-grid">
+      <div class="stat-box"><div class="stat-val" id="r-correct"></div><div class="stat-lbl">正解数</div></div>
+      <div class="stat-box"><div class="stat-val" id="r-combo"></div><div class="stat-lbl">最高コンボ</div></div>
+    </div>
+    <div class="log-wrap" id="r-log"></div>
+    <button class="rbtn" onclick="goTitle()">もう一度 🍊</button>
+  </div>
+</div>
+
+</div>
+<script>
+var DB=[
+  {result:"清見",en:"kiyomi",parents:["宮川早生","トロビタオレンジ"],color:"#E8760A",light:"#F4943A"},
+  {result:"不知火",en:"shiranuhi",parents:["清見","ポンカン"],color:"#D85A30",light:"#E8803A"},
+  {result:"はるみ",en:"harumi",parents:["清見","ポンカン"],color:"#E07020",light:"#F09040"},
+  {result:"甘平",en:"kanpei",parents:["清見","西之香"],color:"#E06818",light:"#F08838"},
+  {result:"せとか",en:"setoka",parents:["清見","アンコール"],color:"#D85530",light:"#E87550"},
+  {result:"はるか",en:"haruka",parents:["ページオレンジ","興津早生"],color:"#D4900A",light:"#F0B040"},
+  {result:"天草",en:"amakusa",parents:["清見","興津早生"],color:"#CC5020",light:"#E07040"},
+  {result:"紅まどんな",en:"benimadonn",parents:["天草","南香"],color:"#C84020",light:"#E06040"},
+  {result:"紅プリンセス",en:"beni-princess",parents:["紅まどんな","ポンカン"],color:"#C03818",light:"#D85838"},
+  {result:"南香",en:"nanko",parents:["ページオレンジ","興津早生"],color:"#D06010",light:"#EC8830"},
+  {result:"西之香",en:"nishinokaori",parents:["清見","ポンカン"],color:"#DC7018",light:"#F09038"},
+  {result:"アンコール",en:"encole",parents:["キングマンダリン","地中海マンダリン"],color:"#D86018",light:"#EC8030"},
+  {result:"ひめのつき",en:"himenotsuki",parents:["マーコット","せとか"],color:"#E07830",light:"#F49850"},
+  {result:"津之香",en:"tsunoka",parents:["宮川早生","クレメンタイン"],color:"#E08820",light:"#F0A840"},
+  {result:"さりひめ",en:"marihime",parents:["南柑20号","クレメンタイン"],color:"#E09020",light:"#F0B040"},
+  {result:"はれひめ",en:"harehime",parents:["宮川早生","E-647"],color:"#D87828",light:"#EC9848"},
+  {result:"南津海",en:"natsumi",parents:["清見","ポンカン"],color:"#E06820",light:"#F08840"},
+  {result:"春峰",en:"shunpo",parents:["清見","E-647"],color:"#D06018",light:"#E88038"}
+];
+var PARENT_COLORS={"宮川早生":{c:"#E8760A",l:"#F4A040"},"トロビタオレンジ":{c:"#D86010",l:"#EC8030"},"ポンカン":{c:"#C85A10",l:"#E07830"},"ページオレンジ":{c:"#E09030",l:"#F0B050"},"興津早生":{c:"#E07020",l:"#F09040"},"キングマンダリン":{c:"#CC6010",l:"#E08030"},"地中海マンダリン":{c:"#D4780A",l:"#ECA030"},"マーコット":{c:"#D87028",l:"#EC9048"},"クレメンタイン":{c:"#E08818",l:"#F0A838"},"南柑20号":{c:"#D87820",l:"#ECA040"},"E-647":{c:"#888780",l:"#B4B2A9"},"アンコール":{c:"#D86018",l:"#EC8030"},"南香":{c:"#D06010",l:"#EC8830"},"天草":{c:"#CC5020",l:"#E07040"},"西之香":{c:"#DC7018",l:"#F09038"}};
+function makeFruitSVG(c,l,s){s=s||80;return'<svg width="'+s+'" height="'+s+'" viewBox="0 0 80 80"><circle cx="40" cy="44" r="30" fill="'+c+'"/><ellipse cx="40" cy="44" rx="28" ry="26" fill="'+l+'"/><path d="M38 18 Q40 10 44 14 Q42 18 40 16 Q38 20 38 18Z" fill="#3B6D11"/><path d="M40 16 Q46 8 50 12" stroke="#3B6D11" stroke-width="2" fill="none" stroke-linecap="round"/></svg>';}
+function makeBlankSVG(s){s=s||80;return'<svg width="'+s+'" height="'+s+'" viewBox="0 0 80 80"><circle cx="40" cy="44" r="30" fill="#EEECE8" stroke="#B4B2A9" stroke-width="2" stroke-dasharray="6 4"/><text x="40" y="51" text-anchor="middle" font-size="26" fill="#999" font-family="sans-serif">?</text></svg>';}
+function getColor(name){var it=DB.find(function(d){return d.result===name;});if(it)return{c:it.color,l:it.light};return PARENT_COLORS[name]||{c:"#E8760A",l:"#F4943A"};}
+var QTYPE=["result","parent0","parent1"];
+function shuffle(a){var b=a.slice();for(var i=b.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=b[i];b[i]=b[j];b[j]=t;}return b;}
+function buildQ(item,type){
+  var allNames=DB.map(function(d){return d.result;});
+  var allParents=[];DB.forEach(function(d){d.parents.forEach(function(p){if(allParents.indexOf(p)<0)allParents.push(p);});});
+  if(type==="result"){
+    var wrong=shuffle(allNames.filter(function(n){return n!==item.result;})).slice(0,3);
+    return{nodes:[{name:item.parents[0],blank:false},{op:"×"},{name:item.parents[1],blank:false},{op:"＝"},{name:item.result,blank:true}],answer:item.result,choices:shuffle([item.result].concat(wrong))};
+  }
+  var pIdx=type==="parent0"?0:1;
+  var other=item.parents[1-pIdx];
+  var wrong=shuffle(allParents.filter(function(p){return p!==item.parents[pIdx]&&p!==other;})).slice(0,3);
+  var nodesLeft=pIdx===0?[{name:item.parents[0],blank:true},{op:"×"},{name:other,blank:false}]:[{name:item.parents[0],blank:false},{op:"×"},{name:item.parents[1],blank:true}];
+  return{nodes:nodesLeft.concat([{op:"＝"},{name:item.result,blank:false,isResult:true}]),answer:item.parents[pIdx],choices:shuffle([item.parents[pIdx]].concat(wrong))};
+}
+var qs=[],cur=0,score=0,timeLimit=15,timerInterval=null,timeLeft=0,answered=false,results=[],combo=0,maxCombo=0;
+function genQs(n){
+  var pool=[];
+  var items=shuffle(DB);
+  for(var i=0;i<items.length;i++){
+    var types=shuffle(QTYPE);
+    for(var j=0;j<types.length;j++){
+      var t=types[j];
+      if(t==="parent1"&&items[i].parents.length<2)continue;
+      var q=buildQ(items[i],t);
+      if(q.choices.length>=2)pool.push(q);
+      if(pool.length>=n*3)break;
+    }
+    if(pool.length>=n*3)break;
+  }
+  return shuffle(pool).slice(0,n);
+}
+function startGame(n){timeLimit=n===10?15:10;qs=genQs(n);cur=0;score=0;results=[];combo=0;maxCombo=0;showScreen("quiz");renderQ();}
+function showScreen(id){document.querySelectorAll(".screen").forEach(function(s){s.classList.remove("active");});document.getElementById("screen-"+id).classList.add("active");}
+function renderQ(){
+  answered=false;
+  var q=qs[cur];
+  document.getElementById("q-num").textContent=(cur+1)+" / "+qs.length;
+  document.getElementById("score-pill").textContent=score+" pt";
+  document.getElementById("fb").className="fb";
+  document.getElementById("nbtn").className="nbtn";
+  var fa=document.getElementById("formula-area");fa.innerHTML="";
+  q.nodes.forEach(function(n){
+    if(n.op){var d=document.createElement("div");d.className="f-op-col";d.textContent=n.op;fa.appendChild(d);}
+    else{
+      var col=document.createElement("div");col.className="f-item";
+      if(n.blank){col.innerHTML=makeBlankSVG(80)+'<div class="fruit-label blank-label">●●</div>';}
+      else{var clr=getColor(n.name);col.innerHTML=makeFruitSVG(clr.c,clr.l,80)+'<div class="fruit-label'+(n.isResult?" result-label":"")+'">'+n.name+'</div>';}
+      fa.appendChild(col);
+    }
+  });
+  document.getElementById("q-ask").innerHTML='<div class="q-ask-text"><span class="blank-mark"></span> に入るのは？</div>';
+  var ch=document.getElementById("choices");ch.innerHTML="";
+  q.choices.forEach(function(c){var btn=document.createElement("button");btn.className="cbtn";btn.textContent=c;btn.onclick=function(){pick(c,btn);};ch.appendChild(btn);});
+  startTimer();
+}
+function startTimer(){clearInterval(timerInterval);timeLeft=timeLimit;updateTbar();timerInterval=setInterval(function(){timeLeft--;updateTbar();if(timeLeft<=0){clearInterval(timerInterval);if(!answered)timeUp();}},1000);}
+function updateTbar(){var p=Math.round((timeLeft/timeLimit)*100);var b=document.getElementById("tbar");b.style.width=p+"%";b.style.background=timeLeft<=3?"#E24B4A":timeLeft<=6?"#EF9F27":"#D85A30";}
+function timeUp(){answered=true;combo=0;var q=qs[cur];results.push({q:q,correct:false,pts:0});revealCorrect(q.answer);showFB(false,q.answer);playSound(false);}
+function pick(ch,btn){
+  if(answered)return;answered=true;clearInterval(timerInterval);
+  var q=qs[cur];var ok=ch===q.answer;
+  if(ok){var pts=Math.max(10,timeLeft*8);score+=pts;combo++;maxCombo=Math.max(maxCombo,combo);results.push({q:q,correct:true,pts:pts});btn.classList.add("hit");showPop("+"+pts);playSound(true);revealBlankWithFruit(q.answer);}
+  else{results.push({q:q,correct:false,pts:0});btn.classList.add("miss");combo=0;playSound(false);revealCorrect(q.answer);}
+  document.querySelectorAll(".cbtn").forEach(function(b){b.disabled=true;});showFB(ok,q.answer);
+}
+function revealBlankWithFruit(ans){var fa=document.getElementById("formula-area");fa.querySelectorAll(".f-item").forEach(function(item){if(item.querySelector('circle[stroke-dasharray]')){var clr=getColor(ans);item.innerHTML=makeFruitSVG(clr.c,clr.l,80)+'<div class="fruit-label" style="color:#2E7D32">'+ans+'</div>';}});}
+function revealCorrect(ans){revealBlankWithFruit(ans);document.querySelectorAll(".cbtn").forEach(function(b){if(b.textContent===ans)b.classList.add("reveal");b.disabled=true;});}
+function showFB(ok,ans){var fb=document.getElementById("fb");fb.textContent=ok?"正解！ コンボ ×"+combo:"不正解… 答え："+ans;fb.className="fb show "+(ok?"ok":"ng");document.getElementById("score-pill").textContent=score+" pt";document.getElementById("nbtn").className="nbtn show";}
+function showPop(txt){var area=document.getElementById("pop-area");var el=document.createElement("div");el.className="pop";el.textContent=txt;el.style.left="50%";el.style.transform="translateX(-50%)";area.appendChild(el);setTimeout(function(){el.remove();},900);}
+function nextQ(){cur++;if(cur>=qs.length)showResult();else renderQ();}
+function showResult(){
+  showScreen("result");
+  var correct=results.filter(function(r){return r.correct;}).length;
+  var pct=Math.round((correct/qs.length)*100);
+  document.getElementById("r-score").textContent=score+" pt";
+  document.getElementById("r-correct").textContent=correct+"/"+qs.length;
+  document.getElementById("r-combo").textContent=maxCombo+"連";
+  var ranks=[[90,"みかんの神"],[70,"柑橘マスター"],[50,"なかなかやるね"],[0,"もっと勉強！"]];
+  document.getElementById("r-rank").textContent=ranks.find(function(r){return pct>=r[0];})[1];
+  document.getElementById("r-log").innerHTML=results.map(function(r){
+    var parts=r.q.nodes.map(function(n){if(n.op)return n.op;if(n.blank)return"["+r.q.answer+"]";return n.name;}).join(" ");
+    return'<div class="log-row"><div class="dot '+(r.correct?"ok":"ng")+'"></div><div class="log-txt">'+parts+'</div><div class="log-pt">'+(r.correct?"+"+r.pts+"pt":"×")+'</div></div>';
+  }).join("");
+}
+function goTitle(){showScreen("title");}
+var AC=window.AudioContext||window.webkitAudioContext,ac;
+function getAC(){if(!ac)ac=new AC();return ac;}
+function playSound(ok){try{var ctx=getAC(),o=ctx.createOscillator(),g=ctx.createGain();o.connect(g);g.connect(ctx.destination);if(ok){o.type="triangle";o.frequency.setValueAtTime(660,ctx.currentTime);o.frequency.setValueAtTime(880,ctx.currentTime+.08);g.gain.setValueAtTime(.12,ctx.currentTime);g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.4);o.start();o.stop(ctx.currentTime+.4);}else{o.type="sawtooth";o.frequency.setValueAtTime(220,ctx.currentTime);o.frequency.setValueAtTime(180,ctx.currentTime+.1);g.gain.setValueAtTime(.08,ctx.currentTime);g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.3);o.start();o.stop(ctx.currentTime+.3);}}catch(e){}}
+</script>
+</body>
+</html>
